@@ -4,7 +4,7 @@ Adds a copy button to the top bar of the photo viewer (next to info and full scr
 full-resolution original of the photo on the clipboard as a PNG, ready to paste into a painting app.
 Shortcut in the viewer: **Ctrl+C** (Cmd+C on a Mac) when no text is selected.
 
-Tested on the Docker images `bpatrik/pigallery2:latest` (3.8.1-edge) and `:edge` (3.9.2-edge) in Chrome.
+Tested in Chrome on the Docker images `bpatrik/pigallery2:3.5.2` (Express 4), `:latest` (3.8.1-edge) and `:edge` (3.9.2-edge).
 
 ## Install from the admin page
 

@@ -28,6 +28,9 @@ module.exports.init = async (extension) => {
       return next();
     }
     const send = res.send;
+    if (typeof send !== 'function') {
+      return next();
+    }
     res.send = function (body) {
       // only the app page (index.html) carries ServerInject; leave every other response alone
       if (typeof body === 'string' && body.includes('ServerInject') && !body.includes(MARKER) && body.includes('</head>')) {
@@ -38,30 +41,47 @@ module.exports.init = async (extension) => {
     next();
   };
 
-  const app = extension._app.expressApp;
-  const router = app.router || app._router; // Express 5 || Express 4
-  app.use(injectScript);
-  const stack = router.stack;
-  const layer = stack.pop();
-  if (!layer || layer.handle !== injectScript) {
-    throw new Error('Could not add the page script: unexpected Express setup');
+  // Never let this extension stop the app: on an unexpected setup, log it and skip the button.
+  try {
+    const app = extension._app.expressApp;
+    app.use(injectScript);
+    // Express 4 keeps its router in app._router; Express 5 in app.router (which throws on Express 4)
+    const router = app._router || app.router;
+    const stack = router && router.stack;
+    const layer = stack && stack[stack.length - 1];
+    if (!layer || layer.handle !== injectScript) {
+      extension.Logger.warn('Could not add the copy button: unexpected Express setup in this PiGallery2 version');
+      return;
+    }
+    // Early in line, so it also wraps the routes that the app added before this extension.
+    // Express 4 sets up req and res in its own first layers ('query', 'expressInit'): go after those.
+    stack.pop();
+    let at = 0;
+    while (at < stack.length && (stack[at].name === 'query' || stack[at].name === 'expressInit')) {
+      at++;
+    }
+    stack.splice(at, 0, layer);
+    addedLayer = layer;
+    extension.Logger.info('Copy-to-clipboard button added to the photo viewer (reload the gallery page to see it)');
+  } catch (err) {
+    extension.Logger.error('Could not add the copy button: ' + (err && err.stack || err));
   }
-  // first in line, so it also wraps the routes that the app added before this extension
-  stack.unshift(layer);
-  addedLayer = layer;
-  extension.Logger.info('Copy-to-clipboard button added to the photo viewer (reload the gallery page to see it)');
 };
 
 module.exports.cleanUp = async (extension) => {
   const layer = addedLayer;
+  addedLayer = null;
   if (!layer) {
     return;
   }
-  const app = extension._app.expressApp;
-  const router = app.router || app._router;
-  const i = router.stack.indexOf(layer);
-  if (i !== -1) {
-    router.stack.splice(i, 1);
+  try {
+    const app = extension._app.expressApp;
+    const router = app._router || app.router;
+    const i = router.stack.indexOf(layer);
+    if (i !== -1) {
+      router.stack.splice(i, 1);
+    }
+  } catch (err) {
+    extension.Logger.error('Could not remove the copy button: ' + (err && err.stack || err));
   }
-  addedLayer = null;
 };
