@@ -18,6 +18,10 @@ PiGallery2 lists extensions from a Markdown table (by default the official list)
 3. Install **Clipboard Copy** from the list, and make sure it's switched on.
 4. Reload the gallery page, open a photo, and click the copy icon.
 
+If the install fails with "[object Object]", run `docker logs <container>` for the real error. On a server
+that never had an extension, it's `ENOENT ... extensions/clipboard-copy.zip`: PiGallery2 doesn't create the
+extensions folder itself. Create `extensions` in the folder mounted to `/app/data/config` and install again.
+
 This repository has to be public, since PiGallery2 downloads it without signing in.
 Changing the repository url hides the official list; set it back to
 `https://raw.githubusercontent.com/bpatrik/pigallery2/master/extension/REPOSITORY.md` to see it again.
